@@ -1,0 +1,34 @@
+plugins {
+    id 'java-library'
+}
+
+repositories {
+    mavenCentral()
+}
+
+def junitVersion = '6.1.3'
+def restAssuredVersion = '7.0.0'
+def ownerVersion = '1.0.12'
+
+dependencies {
+    testImplementation(
+            "io.rest-assured:rest-assured:${restAssuredVersion}",
+            "io.rest-assured:json-schema-validator:${restAssuredVersion}",
+            "io.rest-assured:json-path-gpath:${restAssuredVersion}",
+            "org.junit.jupiter:junit-jupiter:${junitVersion}",
+            "org.junit.platform:junit-platform-launcher:${junitVersion}",
+            "org.aeonbits.owner:owner:${ownerVersion}"
+    )
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+    systemProperties(System.getProperties() as Map<String, ? extends Object>)
+
+    testLogging {
+        lifecycle {
+            events "started", "skipped", "failed", "standard_error", "standard_out"
+            exceptionFormat "short"
+        }
+    }
+}
