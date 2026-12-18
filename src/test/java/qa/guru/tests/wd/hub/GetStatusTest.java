@@ -9,16 +9,20 @@ import qa.guru.config.AuthType;
 import qa.guru.config.BaseTest;
 import qa.guru.config.SpecFactory;
 
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+
 import static io.restassured.RestAssured.baseURI;
 import static io.restassured.RestAssured.given;
 import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
-import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.*;
 import static qa.guru.config.SpecFactory.CFG;
 
 @DisplayName("GET /wd/hub/status")
 public class GetStatusTest extends BaseTest {
     private static final String STATUS_ENDPOINT = "/wd/hub/status";
     private final RequestSpecification specification = SpecFactory.getSpec(baseURI, AuthType.BASIC);
+    private final RequestSpecification specificationWithNoneAuth = SpecFactory.getSpec(baseURI, AuthType.NONE);
 
     @Nested
     @DisplayName("Позитивный тест")
@@ -41,6 +45,8 @@ public class GetStatusTest extends BaseTest {
         @Test
         @DisplayName("корректное сообщение")
         void shouldReturn200AndCorrectMessage() {
+            String date = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
+
             given()
                     .log().all()
                     .spec(specification)
@@ -49,9 +55,8 @@ public class GetStatusTest extends BaseTest {
                     .then()
                     .log().all()
                     .statusCode(200)
-                    .body("$.value.message", equalTo("Selenoid HEAD built at unknown"));
+                    .body("$.value.message", matchesPattern("Selenoid v.* built at .*"));
         }
-
 
         @Test
         @DisplayName("селеноид готов")
@@ -95,7 +100,9 @@ public class GetStatusTest extends BaseTest {
                     .get(STATUS_ENDPOINT)
                     .then()
                     .log().all()
-                    .statusCode(401);
+                    .statusCode(401)
+                    .contentType(equalTo("text/html"))
+                    .body(containsString("Authorization Required"));
         }
 
         @Test
@@ -108,7 +115,9 @@ public class GetStatusTest extends BaseTest {
                     .get(STATUS_ENDPOINT)
                     .then()
                     .log().all()
-                    .statusCode(401);
+                    .statusCode(401)
+                    .contentType(equalTo("text/html"))
+                    .body(containsString("Authorization Required"));
         }
 
         @Test
@@ -120,7 +129,24 @@ public class GetStatusTest extends BaseTest {
                     .get(STATUS_ENDPOINT)
                     .then()
                     .log().all()
-                    .statusCode(401);
+                    .statusCode(401)
+                    .contentType(equalTo("text/html"))
+                    .body(containsString("Authorization Required"));
+        }
+
+        @Test
+        @DisplayName("в ответе код 401 - без авторизации")
+        void shouldReturn401WithBearerAuth() {
+            given()
+                    .log().all()
+                    .spec(specificationWithNoneAuth)
+                    .when()
+                    .get(STATUS_ENDPOINT)
+                    .then()
+                    .log().all()
+                    .statusCode(401)
+                    .contentType(equalTo("text/html"))
+                    .body(containsString("Authorization Required"));
         }
 
         @Test
@@ -133,7 +159,9 @@ public class GetStatusTest extends BaseTest {
                     .get("bad/status")
                     .then()
                     .log().all()
-                    .statusCode(404);
+                    .statusCode(404)
+                    .contentType(containsString("text/plain"))
+                    .body(containsString("404 page not found"));
         }
     }
 }
